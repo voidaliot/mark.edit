@@ -56,7 +56,7 @@ jobs:
           - platform: windows-x64
             os: windows-latest
           - platform: macos-universal
-            os: macos-15
+            os: macos-26
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -109,7 +109,7 @@ jobs:
           New-Item -ItemType Directory release-assets | Out-Null
           $asset = "release-assets/Markitty_${env:RELEASE_VERSION}_windows_x64.exe"
           Copy-Item $exe.FullName $asset
-          node scripts/smoke-windows.mjs $asset
+          ./scripts/smoke-windows.ps1 -Executable $asset
 
       - name: Build universal Mac application
         if: runner.os == 'macOS'
