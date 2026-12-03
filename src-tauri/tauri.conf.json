@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Markitty",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "identifier": "dev.markitty.app",
   "build": {
     "frontendDist": "../dist",
@@ -52,6 +52,12 @@
         "description": "Markdown document",
         "role": "Editor",
         "mimeType": "text/markdown"
+      },
+      {
+        "ext": ["rst"],
+        "name": "reStructuredText Document",
+        "role": "Editor",
+        "mimeType": "text/prs.fallenstein.rst"
       }
     ],
     "android": {

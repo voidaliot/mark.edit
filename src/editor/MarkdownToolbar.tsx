@@ -26,6 +26,7 @@ type MarkdownToolbarProps = {
   mode: EditorMode;
   canUseSplit: boolean;
   canOpenFiles: boolean;
+  isRst?: boolean;
   canEmbedFiles: boolean;
   onModeChange: (mode: EditorMode) => void;
   onAction: (action: EditorActionId) => void;
@@ -61,6 +62,7 @@ export function MarkdownToolbar({
   mode,
   canUseSplit,
   canOpenFiles,
+  isRst = false,
   canEmbedFiles,
   onModeChange,
   onAction,
@@ -72,9 +74,9 @@ export function MarkdownToolbar({
   onUndo,
 }: MarkdownToolbarProps) {
   return (
-    <nav className="formatting-toolbar" aria-label="Markdown tools">
+    <nav className="formatting-toolbar" aria-label="Document tools">
       <div className="file-actions" role="group" aria-label="File actions">
-        <IconButton label="Open Markdown file" title="Open Markdown file (Ctrl+O)" onClick={onOpen} disabled={!canOpenFiles}>
+        <IconButton label="Open document" title="Open document (Ctrl+O)" onClick={onOpen} disabled={!canOpenFiles}>
           <FolderOpen size={17} aria-hidden="true" />
         </IconButton>
         <IconButton label="Save document" title="Save document (Ctrl+S)" onClick={onSave}>
@@ -91,7 +93,7 @@ export function MarkdownToolbar({
         </IconButton>
         <span className="tool-separator" aria-hidden="true" />
         {formattingActions.map((action) => (
-          <IconButton key={action.id} label={action.label} onClick={() => onAction(action.id)}>
+          <IconButton key={action.id} label={action.label} disabled={isRst} onClick={() => onAction(action.id)}>
             {action.icon}
           </IconButton>
         ))}

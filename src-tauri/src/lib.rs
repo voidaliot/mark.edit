@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{path::Path, sync::Mutex};
 use tauri::{Emitter, Manager};
 
 #[derive(serde::Serialize)]
@@ -24,6 +24,7 @@ fn is_text_document_path(path: &str) -> bool {
   let lower = path.to_ascii_lowercase();
   lower.ends_with(".md")
     || lower.ends_with(".markdown")
+    || lower.ends_with(".rst")
     || lower.ends_with(".txt")
     || lower.ends_with(".text")
 }
@@ -53,9 +54,13 @@ where
     .collect()
 }
 
+// Finder may deliver Opened before the webview has installed its listener.
+// Some holds startup paths until the frontend subscribes, then None means live.
+type PendingOpenPaths = Mutex<Option<Vec<String>>>;
+
 #[tauri::command]
-fn initial_open_paths() -> Vec<String> {
-  markdown_paths_from_args(std::env::args().skip(1))
+fn initial_open_paths(pending: tauri::State<PendingOpenPaths>) -> Vec<String> {
+  pending.lock().unwrap().take().unwrap_or_default()
 }
 
 #[tauri::command]
@@ -87,7 +92,7 @@ fn save_markdown_path(
   content: String,
 ) -> Result<SavedMarkdownFile, String> {
   if !is_text_document_path(&path) {
-    return Err("Only Markdown or text files can be saved.".to_string());
+    return Err("Only Markdown, reStructuredText or text files can be saved.".to_string());
   }
 
   std::fs::write(&path, content)
@@ -125,12 +130,17 @@ fn emit_open_paths(app: &tauri::AppHandle, paths: Vec<String>) {
     let _ = window.set_focus();
   }
 
+  if let Some(startup) = app.state::<PendingOpenPaths>().lock().unwrap().as_mut() {
+    startup.extend(paths);
+    return;
+  }
   let _ = app.emit("markitty://open-files", paths);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  let builder = tauri::Builder::default();
+  let startup = markdown_paths_from_args(std::env::args().skip(1));
+  let builder = tauri::Builder::default().manage(PendingOpenPaths::new(Some(startup)));
 
   #[cfg(not(mobile))]
   let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {

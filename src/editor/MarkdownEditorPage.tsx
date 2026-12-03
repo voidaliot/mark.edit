@@ -40,6 +40,8 @@ import { getDocumentStats } from '../shared/utils/documentStats';
 import { usePlatformCapabilities } from '../shared/hooks/usePlatformCapabilities';
 import { useEditorShortcuts } from './editorShortcuts';
 import { MarkdownEditor, type MarkdownEditorHandle } from './MarkdownEditor';
+import { RstPreview } from './RstPreview';
+import { isRstDocument } from '../storage/documentFormat';
 import { MarkdownPreview } from './MarkdownPreview';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { openWebUrl } from '../platform/webLinks';
@@ -134,6 +136,8 @@ export function MarkdownEditorPage() {
       documents[0],
     [activeDocumentId, documents],
   );
+  const isRst = isRstDocument(document.path ?? document.title);
+  const Preview = isRst ? RstPreview : MarkdownPreview;
   const stats = useMemo(() => getDocumentStats(document.content), [document.content]);
   const { theme } = useTheme();
   const documentIds = useMemo(() => documents.map((current) => current.id), [documents]);
@@ -240,6 +244,7 @@ export function MarkdownEditorPage() {
   );
 
   const runEditorAction = (action: EditorActionId) => {
+    if (isRst) return;
     setRequestedMode((currentMode) => (currentMode === 'preview' ? 'edit' : currentMode));
     window.setTimeout(() => editorRef.current?.applyAction(action), 0);
   };
@@ -253,7 +258,7 @@ export function MarkdownEditorPage() {
       files: Array<{ title: string; path: string }>,
       preferredKind: 'auto' | 'file' | 'image' = 'auto',
     ) => {
-      if (files.length === 0) {
+      if (isRst || files.length === 0) {
         return;
       }
 
@@ -267,7 +272,7 @@ export function MarkdownEditorPage() {
       setRequestedMode((currentMode) => (currentMode === 'preview' ? 'edit' : currentMode));
       window.setTimeout(() => editorRef.current?.insertMarkdown(markdown), 0);
     },
-    [document.path],
+    [document.path, isRst],
   );
 
   const handleEmbedImage = async () => {
@@ -316,6 +321,10 @@ export function MarkdownEditorPage() {
     }
   };
 
+  const handleOpenWebLink = useCallback((url: string) => {
+    void openWebUrl(url).catch((error) => setErrorMessage(error instanceof Error ? error.message : 'Unable to open this link.'));
+  }, []);
+
   const handleOpenPreviewDocument = useCallback(
     async (path: string) => {
       setErrorMessage(null);
@@ -338,21 +347,6 @@ export function MarkdownEditorPage() {
     let unlisten: () => void = () => undefined;
 
     const setupOpenListeners = async () => {
-      try {
-        const initialFiles = await getInitialMarkdownFilesToOpen();
-        if (!isDisposed && initialFiles.length > 0) {
-          addDocumentTabs(initialFiles.map(documentFromFile), 'split');
-        }
-      } catch (error) {
-        if (!isDisposed) {
-          handleOpenError(error instanceof Error ? error : new Error('Unable to open this file.'));
-        }
-      }
-
-      if (isDisposed) {
-        return;
-      }
-
       const cleanup = await listenForMarkdownFilesToOpen(
         (files) => {
           if (!isDisposed) addDocumentTabs(files.map(documentFromFile), 'split');
@@ -363,8 +357,22 @@ export function MarkdownEditorPage() {
           }
         },
       );
-      if (isDisposed) cleanup();
-      else unlisten = cleanup;
+      if (isDisposed) {
+        cleanup();
+        return;
+      }
+      unlisten = cleanup;
+
+      try {
+        const initialFiles = await getInitialMarkdownFilesToOpen();
+        if (!isDisposed && initialFiles.length > 0) {
+          addDocumentTabs(initialFiles.map(documentFromFile), 'split');
+        }
+      } catch (error) {
+        if (!isDisposed) {
+          handleOpenError(error instanceof Error ? error : new Error('Unable to open this file.'));
+        }
+      }
     };
 
     void setupOpenListeners().catch((error) => {
@@ -616,7 +624,8 @@ export function MarkdownEditorPage() {
           mode={mode}
           canUseSplit={capabilities.canUseSplitView}
           canOpenFiles={capabilities.canOpenFiles}
-          canEmbedFiles={capabilities.canOpenFiles}
+          isRst={isRst}
+          canEmbedFiles={!isRst && capabilities.canOpenFiles}
           onModeChange={setRequestedMode}
           onAction={runEditorAction}
           onEmbedFile={handleEmbedFile}
@@ -648,6 +657,7 @@ export function MarkdownEditorPage() {
           ref={editorRef}
           documentId={document.id}
           documentIds={documentIds}
+          isRst={isRst}
           hidden={!showEditor}
           value={document.content}
           onChange={handleContentChange}
@@ -676,14 +686,13 @@ export function MarkdownEditorPage() {
           />
         ) : null}
         {showPreview ? (
-          <MarkdownPreview
+          <Preview
+            key={document.id}
             content={document.content}
             documentPath={document.path}
             documentTitle={document.title}
             onOpenDocumentPath={handleOpenPreviewDocument}
-            onOpenWebLink={(url) => {
-              void openWebUrl(url).catch((error) => setErrorMessage(error instanceof Error ? error.message : 'Unable to open this link.'));
-            }}
+            onOpenWebLink={handleOpenWebLink}
           />
         ) : null}
       </section>
