@@ -1,6 +1,7 @@
 import { createElement, Fragment, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ParseResult, RstNode } from '@react-rst/parser';
 import { resolveMarkdownResourcePath } from './markdownRenderer';
+import { collectPageTargets, pageEntry, pageRole } from './sphinxPage';
 import './rstPreview.css';
 
 interface PreviewProps {
@@ -17,6 +18,7 @@ type ContentProps = Omit<PreviewProps, 'content'> & { parsed: ParseResult };
 
 // No resolvers, plugins or HTML writer. Only the elements below reach the DOM.
 export function RstContent({ parsed: { ast, diagnostics }, documentPath, onOpenDocumentPath, onOpenWebLink }: ContentProps) {
+  const targets = collectPageTargets(ast);
   function link(href: string, label: ReactNode) {
     if (href.startsWith('#')) {
       const id = href.slice(1);
@@ -66,14 +68,28 @@ export function RstContent({ parsed: { ast, diagnostics }, documentPath, onOpenD
       </aside>;
       case 'raw': return <pre title="Raw markup displayed as text"><code>{node.value}</code></pre>;
       case 'rawInline': return <code title="Raw markup displayed as text">{node.value}</code>;
-      case 'directive': return <p className="rst-message">Unsupported directive <code>{node.name}</code></p>;
+      case 'directive': {
+        if (node.name === 'toctree') {
+          const entries = node.value.split('\n').map((line) => line.trim()).filter(Boolean);
+          const caption = typeof node.options.caption === 'string' ? node.options.caption : 'Contents';
+          return <nav className="rst-toctree" aria-label={caption}>
+            <strong>{caption}</strong>
+            <ul>{entries.map((entry, index) => <li key={index}>{pageEntry(entry, link, documentPath)}</li>)}</ul>
+          </nav>;
+        }
+        return <aside className="rst-message">Unsupported directive <code>{node.name}</code>
+          {node.args.length > 0 && <p>{node.args.join(' ')}</p>}{node.value && <pre>{node.value}</pre>}
+        </aside>;
+      }
       case 'comment': {
         // Domain-qualified directives (e.g. py:function) arrive as comments in this parser.
         const domain = /^\.\.\s+([\w.-]+:[\w.-]+)::/.exec(node.value);
-        return domain ? <p className="rst-message">Unsupported directive <code>{domain[1]}</code></p> : null;
+        return domain ? <aside className="rst-message">Unsupported directive <code>{domain[1]}</code>
+          <pre>{node.value.slice(domain[0].length).trim()}</pre>
+        </aside> : null;
       }
       case 'systemMessage': return <p className="rst-message">{node.message}</p>;
-      case 'interpretedText': return <code>:{node.role}:`{node.value}`</code>;
+      case 'interpretedText': return pageRole(node, targets, link, documentPath);
       case 'problematic': return <span className="rst-message">{children()}</span>;
       case 'reference': return link(node.refid ? '#' + node.refid : node.refuri ?? '', children());
       case 'target': case 'inlineTarget': return <span id={node.id}>{children()}</span>;
@@ -102,7 +118,7 @@ export function RstContent({ parsed: { ast, diagnostics }, documentPath, onOpenD
   }
 
   const messages = new Set(diagnostics
-    .filter((diagnostic) => diagnostic.code !== 'RST2001')
+    .filter((diagnostic) => diagnostic.code !== 'RST2001' && diagnostic.code !== 'RST4001')
     .map((diagnostic) => `Line ${diagnostic.position?.start.line ?? 1} · ${diagnostic.message}`));
   return <>
     {messages.size > 0 && <details className="rst-diagnostics" open>

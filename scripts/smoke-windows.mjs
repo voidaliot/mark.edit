@@ -12,11 +12,12 @@ const work = await mkdtemp(join(tmpdir(), 'markitty-smoke-'));
 const markdown = join(work, 'manual.md');
 const text = join(work, 'sample.txt');
 const rst = join(work, 'field-guide.rst');
+const sphinx = resolve('tests/fixtures/sphinx-page.rst');
 await writeFile(markdown, '# Original manual');
 await writeFile(text, 'A plain text document');
 await copyFile('tests/fixtures/field-guide.rst', rst);
 
-const child = spawn(executable, [text, markdown, rst], {
+const child = spawn(executable, [text, markdown, sphinx, rst], {
   env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: join(work, 'profile'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1' },
 });
@@ -35,6 +36,9 @@ try {
   await expect(tab('field-guide.rst')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Field Guide', exact: true })).toBeVisible();
   await expect(page.getByRole('note')).toHaveCount(3);
+  await tab('sphinx-page.rst').click();
+  await expect(page.getByRole('navigation', { name: 'Related pages' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'the bench procedure' })).toBeVisible();
   await tab('sample.txt').click();
   await expect(page.getByRole('textbox', { name: 'Markdown source' })).toHaveText('A plain text document');
   await tab('manual.md').click();

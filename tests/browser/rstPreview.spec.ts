@@ -16,12 +16,12 @@ test('opens a real RST file in split and preview, then switches back to Markdown
   await expect(preview.getByRole('link', { name: 'Python manual' })).toHaveAttribute('href', 'https://docs.python.org/3/');
   const fragment = await preview.getByRole('link', { name: 'Calibration' }).getAttribute('href');
   await expect(preview.locator(fragment!)).toHaveCount(1);
-  await expect(preview.locator('ul li')).toHaveCount(2);
+  await expect(preview.locator('section > ul li')).toHaveCount(2);
   await expect(preview.locator('ol li')).toHaveCount(2);
   await expect(preview.locator('pre code')).toHaveText(['READY 045\nOK', 'print("ready")']);
   await expect(preview.getByRole('note')).toHaveCount(3);
   await expect(preview.getByText('Bench check')).toBeVisible();
-  await expect(preview.getByText(/Unsupported directive/)).toContainText('toctree');
+  await expect(preview.getByRole('navigation', { name: 'Contents' })).toContainText('appendix');
   const source = page.getByRole('textbox', { name: 'reStructuredText source' });
   await expect(source).toBeVisible();
   await page.getByRole('button', { name: 'Preview mode' }).click();
@@ -62,4 +62,28 @@ test('nested directives and image substitutions never fetch document resources',
   await expect(preview.getByText(/External file\/URL inclusion is not supported/).first()).toBeVisible();
   await expect(preview.locator('img,iframe,script,[src]')).toHaveCount(0);
   expect(requests).toEqual([]);
+});
+
+test('opens a standalone Sphinx page with local labels and written project references', async ({ page }) => {
+  await page.goto('/');
+  await openFile(page, resolve('tests/fixtures/sphinx-page.rst'));
+  const preview = page.getByRole('article', { name: 'Rendered reStructuredText preview' });
+  await expect(preview.getByRole('heading', { name: 'Bench calibration' })).toBeVisible();
+  await expect(preview.locator('kbd')).toHaveText('Ctrl+O');
+  await expect(preview.getByText('File › Open')).toBeVisible();
+  await expect(preview.getByText('Preview', { exact: true })).toBeVisible();
+  await expect(preview.locator('pre code')).toHaveText('probe.calibrate()');
+  await expect(preview.getByRole('note')).toContainText('Keep the probe level');
+  for (const label of ['Bench calibration', 'the bench procedure']) {
+    const fragment = await preview.getByRole('link', { name: label }).getAttribute('href');
+    await expect(preview.locator(fragment!)).toHaveCount(1);
+  }
+  await expect(preview.locator('[title*="sensors.hardware.Probe"]')).toHaveText('Probeproject reference');
+  const entries = preview.getByRole('navigation', { name: 'Related pages' });
+  await expect(entries.getByRole('listitem')).toHaveCount(3);
+  await expect(entries.getByRole('link')).toHaveCount(1);
+  await expect(entries.getByRole('link', { name: 'Project website' })).toHaveAttribute('href', 'https://example.org/');
+  await expect(entries.getByText(/service\/\*/)).toBeVisible();
+  await expect(preview.getByText(/Returns the calibration reading/)).toBeVisible();
+  await expect(preview.getByText(/Preview diagnostics/)).toHaveCount(0);
 });

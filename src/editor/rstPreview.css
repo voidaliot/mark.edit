@@ -64,3 +64,10 @@
 .rst-page figure { margin-inline: 0; }
 .rst-image, .rst-page figcaption, .rst-footnote { font-size: .9em; color: var(--text-muted); }
 .rst-footnote { margin-block: 1rem; }
+
+.rst-page kbd {
+  font: .84em ui-monospace, Menlo, monospace; border: 1px solid var(--border);
+  border-bottom-width: 2px; border-radius: 4px; padding: .1em .35em; background: var(--surface-muted);
+}
+.rst-toctree { margin-block: 1.2em; border-top: 1px solid var(--border); padding-top: .6em; }
+.rst-project-ref small { margin-inline-start: .35em; font-size: .72em; color: var(--text-muted); }
