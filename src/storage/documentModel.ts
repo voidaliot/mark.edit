@@ -1,3 +1,4 @@
+import { isRstDocument } from './documentFormat';
 import type { OpenedMarkdownFile } from '../platform/tauriCommands';
 
 export interface MarkittyDocument {
@@ -64,7 +65,7 @@ export function updateDocumentContent(
 ): MarkittyDocument {
   return {
     ...document,
-    title: document.path ? document.title : inferTitle(content, document.title),
+    title: document.path || isRstDocument(document.title) ? document.title : inferTitle(content, document.title),
     content,
     updatedAt: new Date().toISOString(),
     isDirty: content !== document.content || document.isDirty,

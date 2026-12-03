@@ -25,6 +25,7 @@
     "@codemirror/view": "^6.43.4",
     "@lezer/highlight": "^1.2.3",
     "@plantuml/core": "1.2026.7",
+    "@react-rst/parser": "1.0.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.7.1",
     "@tauri-apps/plugin-fs": "^2.5.1",

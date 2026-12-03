@@ -40,11 +40,12 @@ test('tabs retain separate undo history through theme and view changes', async (
   page.on('pageerror', (error) => errors.push(error.message));
   await openWorkspace(page, ['First document', 'Second document']);
   const editor = page.getByRole('textbox', { name: 'Markdown source' });
-  await editor.press('Control+End');
+  const endOfDocument = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
+  await editor.press(endOfDocument);
   await editor.pressSequentially(' edited first');
   await page.getByRole('tab').nth(1).click();
   await expect(editor).toHaveText('Second document');
-  await editor.press('Control+End');
+  await editor.press(endOfDocument);
   await editor.pressSequentially(' edited second');
   await page.getByRole('tab').first().click();
   await expect(editor).toHaveText('First document edited first');
@@ -112,7 +113,7 @@ test('phone layout keeps file and view controls visible and recovers edits', asy
   await openWorkspace(page);
   await expect(page.getByRole('button', { name: 'Edit mode', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Split mode', exact: true })).toBeDisabled();
-  for (const name of ['Open Markdown file', 'Save document', 'Save as', 'Preview mode', 'New tab']) {
+  for (const name of ['Open document', 'Save document', 'Save as', 'Preview mode', 'New tab']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
   }
   await expect(page.getByRole('combobox', { name: 'Color theme' })).toBeInViewport();

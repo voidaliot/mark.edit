@@ -36,7 +36,7 @@ export function DocumentTabs({ documents, activeDocumentId, onActivate, onClose,
 
   return (
     <>
-      <div ref={tablistRef} className="tabs-scroll" role="tablist" aria-label="Open Markdown files">
+      <div ref={tablistRef} className="tabs-scroll" role="tablist" aria-label="Open documents">
         {documents.map((document, index) => {
           const active = document.id === activeDocumentId;
           return (

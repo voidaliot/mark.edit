@@ -45,6 +45,7 @@ type MarkdownEditorProps = {
   documentId: string;
   documentIds: string[];
   hidden?: boolean;
+  isRst?: boolean;
   value: string;
   onChange: (value: string) => void;
   theme: ThemeMode;
@@ -130,12 +131,13 @@ function createEditorTheme(theme: ThemeMode) {
 }
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
-  function MarkdownEditor({ documentId, documentIds, hidden = false, value, onChange, theme }, ref) {
+  function MarkdownEditor({ documentId, documentIds, isRst = false, hidden = false, value, onChange, theme }, ref) {
     const hostRef = useRef<HTMLDivElement | null>(null);
     const viewRef = useRef<EditorView | null>(null);
     const valueRef = useRef(value);
     const onChangeRef = useRef(onChange);
     const themeRef = useRef(theme);
+    const formatCompartment = useMemo(() => new Compartment(), []);
     const themeCompartment = useMemo(() => new Compartment(), []);
     const activeIdRef = useRef<string | null>(null);
     const sessionsRef = useRef(new Map<string, { state: EditorState; top: number; left: number }>());
@@ -150,11 +152,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         history(),
         indentOnInput(),
         bracketMatching(),
-        markdown(),
+        formatCompartment.of([]),
         syntaxHighlighting(markdownHighlightStyle),
         EditorView.lineWrapping,
-        placeholder('Start writing in Markdown…'),
-        EditorView.contentAttributes.of({ 'aria-label': 'Markdown source', spellcheck: 'false' }),
         keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -164,7 +164,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         highlightActiveLine(),
         themeCompartment.of(createEditorTheme(themeRef.current)),
       ],
-      [themeCompartment],
+      [themeCompartment, formatCompartment],
     );
 
     useLayoutEffect(() => {
@@ -222,6 +222,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     useLayoutEffect(() => {
       viewRef.current?.dispatch({ effects: themeCompartment.reconfigure(createEditorTheme(theme)) });
     }, [theme, themeCompartment]);
+
+    useLayoutEffect(() => {
+      const format = isRst ? 'reStructuredText' : 'Markdown';
+      viewRef.current?.dispatch({ effects: formatCompartment.reconfigure([
+        isRst ? [] : markdown(),
+        placeholder(`Start writing in ${format}…`),
+        EditorView.contentAttributes.of({ 'aria-label': `${format} source`, spellcheck: 'false' }),
+      ]) });
+    }, [documentId, isRst, formatCompartment]);
 
     useEffect(() => {
       for (const id of sessionsRef.current.keys()) {
@@ -288,6 +297,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       },
     }));
 
-    return <div className="editor-pane" hidden={hidden} ref={hostRef} aria-label="Markdown editor" />;
+    return <div className="editor-pane" hidden={hidden} ref={hostRef} aria-label={isRst ? 'reStructuredText editor' : 'Markdown editor'} />;
   },
 );

@@ -1,3 +1,4 @@
+import { isRstDocument } from '../storage/documentFormat';
 import { isTauriRuntime } from './platformCapabilities';
 
 export type OpenedMarkdownFile = {
@@ -25,7 +26,7 @@ export type PickedEmbeddedFile = {
 };
 
 const imageExtensions = ['avif', 'bmp', 'gif', 'jpg', 'jpeg', 'png', 'svg', 'webp'];
-const textDocumentExtensions = ['md', 'markdown', 'txt', 'text'];
+const textDocumentExtensions = ['md', 'markdown', 'rst', 'txt', 'text'];
 
 function titleFromPath(path: string) {
   return path.split(/[\\/]/).pop() || 'Untitled.md';
@@ -68,7 +69,8 @@ async function writeMarkdownFile(path: string, content: string): Promise<SavedMa
 }
 
 function downloadMarkdown(content: string, title: string) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const type = isRstDocument(title) ? 'text/prs.fallenstein.rst' : 'text/markdown';
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -93,7 +95,7 @@ function openWithBrowserPicker(): Promise<OpenedMarkdownFile[]> {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.md,.markdown,.txt,.text,text/markdown,text/plain';
+    input.accept = '.md,.markdown,.rst,.txt,.text,text/markdown,text/prs.fallenstein.rst,text/plain';
     input.addEventListener('cancel', () => resolve([]), { once: true });
 
     input.addEventListener('change', async () => {
@@ -160,7 +162,7 @@ export async function openMarkdownFiles(): Promise<OpenedMarkdownFile[]> {
   const { open } = await import('@tauri-apps/plugin-dialog');
   const selected = await open({
     multiple: true,
-    filters: [{ name: 'Markdown and text', extensions: textDocumentExtensions }],
+    filters: [{ name: 'Markdown, reStructuredText and text', extensions: textDocumentExtensions }],
   });
 
   if (!selected) {
@@ -200,7 +202,7 @@ export async function saveMarkdownFileAs(
   const { save } = await import('@tauri-apps/plugin-dialog');
   const path = await save({
     defaultPath: ensureTextDocumentExtension(title),
-    filters: [{ name: 'Markdown and text', extensions: textDocumentExtensions }],
+    filters: [{ name: 'Markdown, reStructuredText and text', extensions: textDocumentExtensions }],
   });
 
   if (!path) {

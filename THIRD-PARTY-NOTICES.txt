@@ -23,6 +23,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+The reStructuredText parser @react-rst/parser is distributed under the MIT
+License above. Copyright (c) Joshua Lauinger.
+
 Production builds append the installed frontend dependency licenses,
 including Mermaid, PlantUML, and the bundled Viz.js / Graphviz notices, to
 dist/THIRD-PARTY-NOTICES.txt and embed that file in the desktop executable.

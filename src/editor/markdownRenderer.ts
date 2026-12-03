@@ -184,7 +184,7 @@ function isOpenableTextDocumentLink(url: string) {
   }
 
   const { path } = splitUrlSuffix(url);
-  return /\.(md|markdown|txt|text)$/i.test(normalizePathSeparators(path));
+  return /\.(md|markdown|rst|txt|text)$/i.test(normalizePathSeparators(path));
 }
 
 export function resolveMarkdownResourcePath(url: string, documentPath?: string) {

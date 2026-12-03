@@ -4,6 +4,8 @@ Markdown editor with claws.
 
 Markitty is a lightweight, local-first Markdown editor for Windows, macOS, Android, and iOS. It is meant to feel small, fast, friendly, and Typora-inspired without becoming a full notes platform.
 
+Open an `.rst` file with **Open document** or drop it onto the workspace. Split and Preview show sections, links, lists, code, and admonitions in the selected theme. External images appear as references. Includes, raw HTML execution, and Sphinx extensions are unavailable in the local preview.
+
 ## Tech Stack
 
 - React

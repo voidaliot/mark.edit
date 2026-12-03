@@ -52,6 +52,12 @@
         "description": "Markdown document",
         "role": "Editor",
         "mimeType": "text/markdown"
+      },
+      {
+        "ext": ["rst"],
+        "name": "reStructuredText Document",
+        "role": "Editor",
+        "mimeType": "text/prs.fallenstein.rst"
       }
     ],
     "android": {
