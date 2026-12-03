@@ -134,7 +134,9 @@ jobs:
           ditto -x -k "$zip" "$dest"
           app="$dest/Markitty.app"
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$RELEASE_VERSION"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/markitty"
+          archs=$(lipo -archs "$app/Contents/MacOS/markitty")
+          echo "$archs"
+          for arch in arm64 x86_64; do [[ " $archs " == *" $arch "* ]]; done
           codesign --verify --deep --strict "$app"
           "$app/Contents/MacOS/markitty" "$PWD/README.md" "$PWD/tests/fixtures/field-guide.rst" &
           pid=$!
