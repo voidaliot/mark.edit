@@ -7,7 +7,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:4175',
-    channel: 'msedge',
+    browserName: process.env.MARKITTY_TEST_BROWSER === 'webkit' ? 'webkit' : 'chromium',
+    channel: process.env.MARKITTY_TEST_BROWSER === 'webkit' ? undefined : 'msedge',
     viewport: { width: 1280, height: 900 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

@@ -65,16 +65,18 @@ npm run build:all
 
 ## Releases
 
-Run the **Release** workflow in GitHub Actions (or `gh workflow run release.yml --ref main`).
-It checks the app, builds the Windows x64 release executable, then creates a
-`vMAJOR.MINOR.PATCH` tag at the selected commit and publishes a GitHub release
-with the executable and `SHA256SUMS.txt`. The same files are saved as a workflow
-artifact. The executable requires Microsoft Edge WebView2 Runtime.
+Run the **Release** workflow to build and test a candidate. It produces a Windows
+x64 executable and a zipped universal macOS app for Apple silicon and Intel.
+Windows requires Microsoft Edge WebView2 and ships unsigned. The Mac app is
+ad hoc signed and is not notarized.
 
-Before the next release, update the matching versions in `package.json`,
+Before releasing, update the matching versions in `package.json`,
 `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and
-`src-tauri/tauri.conf.json`, then commit and push. Existing tags are never replaced.
-Only Windows x64 is built; release binaries are currently unsigned.
+`src-tauri/tauri.conf.json`. After merging the verified candidate, run
+`gh workflow run release.yml --ref main -f publish=true`. Both platform jobs
+must pass before the workflow stages the builds and `SHA256SUMS.txt` in a
+draft, downloads them for verification, and publishes the `vMAJOR.MINOR.PATCH`
+release at the tested commit.
 
 ## Test
 
