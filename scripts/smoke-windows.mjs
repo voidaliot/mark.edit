@@ -24,12 +24,13 @@ const child = spawn(executable, [text, markdown, sphinx, rst], {
 try {
   // WebView2 exposes the running app's webview through Microsoft's CDP test interface.
   let browser;
+  let lastError;
   for (let attempt = 0; attempt < 60 && !browser; attempt++) {
     assert.equal(child.exitCode, null, 'Release executable exited during startup');
     try { browser = await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 1000 }); }
-    catch { await delay(500); }
+    catch (error) { lastError = error; await delay(500); }
   }
-  assert.ok(browser, 'WebView2 did not become ready');
+  if (!browser) throw new Error('WebView2 did not become ready', { cause: lastError });
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? await context.waitForEvent('page');
   const tab = (name) => page.getByRole('tab', { name, exact: true });
