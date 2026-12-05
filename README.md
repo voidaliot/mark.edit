@@ -4,7 +4,17 @@ Markdown editor with claws.
 
 Markitty is a lightweight, local-first Markdown editor for Windows, macOS, Android, and iOS. It is meant to feel small, fast, friendly, and Typora-inspired without becoming a full notes platform.
 
-Open an `.rst` file with **Open document** or drop it onto the workspace. Split and Preview show sections, links, lists, code, and admonitions in the selected theme. External images appear as references. Sphinx-authored pages show keyboard shortcuts, menu labels, same-page cross-references and the written entries in a table of contents. References that require project configuration are marked in place. Includes, raw HTML execution and project extensions remain disabled.
+Open an `.rst` file with **Open document** or drop it onto the workspace. Split and Preview show sections, links, lists, code, and admonitions in the selected theme. Source lines scroll horizontally in Edit and Split so that fixed-column tables stay aligned. Grid and simple tables support spanning cells, and list and inline CSV tables support headers. External images appear as references. Sphinx-authored pages show keyboard shortcuts, menu labels, same-page cross-references and the written entries in a table of contents. References that require project configuration are marked in place. Includes, raw HTML execution and project extensions remain disabled.
+
+### Sample RST documents
+
+Open the original `.rst` files in Markitty. The release includes the same files in the **RST samples ZIP**.
+
+| File | What to check |
+| --- | --- |
+| [Observatory handover](examples/rst/observatory-grid.rst) | Captioned grid table, merged rows and columns, and long source lines in Split view. |
+| [Archive catalogue](examples/rst/archive-simple.rst) | Simple tables with multiline cells, inline emphasis and grouped headers. |
+| [Workshop register](examples/rst/workshop-directives.rst) | A list table with nested bullets, plus inline CSV with headers, commas and quoted text. |
 
 ## Tech Stack
 
@@ -74,7 +84,7 @@ Before releasing, update the matching versions in `package.json`,
 `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and
 `src-tauri/tauri.conf.json`. After merging the verified candidate, run
 `gh workflow run release.yml --ref main -f publish=true`. Both platform jobs
-must pass before the workflow stages the builds and `SHA256SUMS.txt` in a
+must pass before the workflow stages the builds, RST samples, and `SHA256SUMS.txt` in a
 draft, downloads them for verification, and publishes the `vMAJOR.MINOR.PATCH`
 release at the tested commit.
 

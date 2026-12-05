@@ -1,6 +1,6 @@
-import { parse } from '@react-rst/parser';
+import { parseRst } from './parseRst';
 
 self.onmessage = (event: MessageEvent<string>) => {
-  const result = parse(event.data, { idPrefix: 'markitty-rst-' });
+  const result = parseRst(event.data);
   self.postMessage(result);
 };

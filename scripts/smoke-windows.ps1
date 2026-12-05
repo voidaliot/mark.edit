@@ -56,6 +56,9 @@ try {
     foreach ($name in @('field-guide.rst', 'sphinx-page.rst')) {
       Open-In-Running-App (Resolve-Path "tests/fixtures/$name").Path
     }
+    foreach ($sample in Get-ChildItem 'examples/rst/*.rst') {
+      Open-In-Running-App $sample.FullName
+    }
   }
   Write-Host 'Packaged native open, editing, save, unsaved draft recovery after restart, and file handoff passed.'
 } finally {
