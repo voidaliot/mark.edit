@@ -87,3 +87,33 @@ test('opens a standalone Sphinx page with local labels and written project refer
   await expect(preview.getByText(/Returns the calibration reading/)).toBeVisible();
   await expect(preview.getByText(/Preview diagnostics/)).toHaveCount(0);
 });
+
+test('opens the table samples and scrolls long RST source lines horizontally in split and edit', async ({ page }) => {
+  await page.goto('/');
+  const preview = page.getByRole('article', { name: 'Rendered reStructuredText preview' });
+  await openFile(page, resolve('examples/rst/observatory-grid.rst'));
+  const grid = preview.getByRole('table', { name: 'Evening checks' });
+  await expect(grid.getByRole('columnheader')).toHaveCount(3);
+  await expect(grid.getByRole('cell', { name: 'Photometer' })).toHaveAttribute('rowspan', '2');
+  await expect(grid.getByRole('cell', { name: 'Weather station offline' })).toHaveAttribute('colspan', '2');
+  const source = page.getByRole('textbox', { name: 'reStructuredText source' });
+  const wideLine = source.locator('.cm-line').filter({ hasText: 'A wide source line' });
+  const scroller = page.locator('.editor-pane .cm-scroller');
+  for (const mode of ['Split mode', 'Edit mode']) {
+    await page.getByRole('button', { name: mode, exact: true }).click();
+    await expect(source).toBeVisible();
+    await expect(source).toHaveCSS('white-space', 'pre');
+    expect(await wideLine.evaluate(line => line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight))).toBeCloseTo(1, 0);
+    expect(await scroller.evaluate(el => { el.scrollLeft = el.scrollWidth; return el.scrollLeft; })).toBeGreaterThan(0);
+  }
+  await openFile(page, resolve('examples/rst/archive-simple.rst'));
+  await expect(preview.getByRole('table')).toHaveCount(2);
+  await expect(preview.getByRole('columnheader', { name: 'Inputs' })).toHaveAttribute('colspan', '2');
+  await openFile(page, resolve('examples/rst/workshop-directives.rst'));
+  await expect(preview.getByRole('rowheader', { name: 'Drawing' })).toBeVisible();
+  await expect(preview.getByRole('cell', { name: 'Fold, then staple' })).toBeVisible();
+  await openFile(page, { name: 'memo.md', mimeType: 'text/markdown', buffer: Buffer.from('# Memo') });
+  await expect(page.getByRole('textbox', { name: 'Markdown source' })).toHaveClass(/cm-lineWrapping/);
+  await page.getByRole('tab', { name: /observatory-grid/ }).click();
+  await expect(source).toHaveCSS('white-space', 'pre');
+});

@@ -138,10 +138,21 @@ jobs:
           echo "$archs"
           for arch in arm64 x86_64; do [[ " $archs " == *" $arch "* ]]; done
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/markitty" "$PWD/README.md" "$PWD/tests/fixtures/field-guide.rst" &
+          swiftc scripts/smoke-macos.swift -o "$RUNNER_TEMP/check-preview"
+          "$app/Contents/MacOS/markitty" "$PWD/examples/rst/observatory-grid.rst" &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          sleep 8
+          if "$RUNNER_TEMP/check-preview" "$pid" 'Observatory handover' --table; then
+            open -a "$app" "$PWD/examples/rst/archive-simple.rst"
+            "$RUNNER_TEMP/check-preview" "$pid" 'Archive catalogue' --table
+            open -a "$app" "$PWD/README.md"
+            "$RUNNER_TEMP/check-preview" "$pid" 'Markitty'
+          else
+            result=$?
+            if [[ "$result" != 77 ]]; then exit "$result"; fi
+            echo "::notice::Runner Accessibility permission unavailable. Native window assertions skipped."
+            sleep 8
+          fi
           kill -0 "$pid"
 
       - uses: actions/upload-artifact@v4
@@ -161,6 +172,9 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: examples/rst
       - uses: actions/download-artifact@v4
         with:
           pattern: Markitty-${{ env.VERSION }}-*
@@ -174,13 +188,16 @@ jobs:
           tag="v$VERSION"
           test -s "$mac" && test -s "$win"
           test "$(find . -type f | wc -l)" -eq 2
-          sha256sum "$mac" "$win" > SHA256SUMS.txt
+          samples="Markitty_${VERSION}_rst_samples.zip"
+          zip -q -j "$samples" ../examples/rst/*.rst
+          unzip -tq "$samples"
+          sha256sum "$mac" "$win" "$samples" > SHA256SUMS.txt
           head=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
           test "$head" = "$GITHUB_SHA"
           existing=$(git ls-remote --tags "https://github.com/$GH_REPO.git" "refs/tags/$tag")
           test -z "$existing"
-          gh release create "$tag" "$mac" "$win" SHA256SUMS.txt --draft --target "$GITHUB_SHA" \
-            --title "Markitty $VERSION" --generate-notes --notes 'macOS universal app for Apple silicon and Intel (ad hoc signed, not notarized). Windows x64 standalone executable (unsigned, requires Microsoft Edge WebView2). SHA256SUMS.txt covers both downloads.'
+          gh release create "$tag" "$mac" "$win" "$samples" SHA256SUMS.txt --draft --target "$GITHUB_SHA" \
+            --title "Markitty $VERSION" --generate-notes --notes 'macOS universal app for Apple silicon and Intel (ad hoc signed, not notarized). Windows x64 standalone executable (unsigned, requires Microsoft Edge WebView2). The RST samples ZIP contains editable grid, simple, list and CSV table examples. SHA256SUMS.txt covers all three downloads.'
           gh release download "$tag" --dir "$RUNNER_TEMP/verify-assets"
           cd "$RUNNER_TEMP/verify-assets"
           cmp SHA256SUMS.txt "$GITHUB_WORKSPACE/assets/SHA256SUMS.txt"

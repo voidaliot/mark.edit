@@ -100,11 +100,26 @@ export function RstContent({ parsed: { ast, diagnostics }, documentPath, onOpenD
       case 'image': case 'imageInline': return <span className="rst-image">Image · {link(node.uri, node.alt || node.uri)}</span>;
       case 'figure': return <figure>{children()}</figure>;
       case 'caption': return <figcaption>{children()}</figcaption>;
-      case 'table': return <div className="rst-table"><table>{node.title && <caption>{nodes(node.title, depth)}</caption>}{children()}</table></div>;
-      case 'tableHead': return <thead>{children()}</thead>;
-      case 'tableBody': return <tbody>{children()}</tbody>;
-      case 'tableRow': return <tr>{children()}</tr>;
-      case 'tableCell': return node.stub ? <th>{children()}</th> : <td>{children()}</td>;
+      case 'table': {
+        const total = node.widths?.reduce((sum, width) => sum + width, 0);
+        return <div className="rst-table"><table id={node.id}>
+          {node.title?.length ? <caption>{nodes(node.title, depth)}</caption> : null}
+          {total && <colgroup>{node.widths!.map((width, i) =>
+            <col key={i} style={{ width: (100 * width / total) + '%' }} />)}</colgroup>}
+          {node.children.map((group, i) => {
+            const head = group.type === 'tableHead';
+            const Group = head ? 'thead' : 'tbody';
+            return <Group key={i}>{group.children.map((row, r) =>
+              <tr key={r}>{row.children.map((cell, c) => {
+                const Cell = head || cell.stub ? 'th' : 'td';
+                return <Cell key={c} scope={head ? 'col' : cell.stub ? 'row' : undefined}
+                  rowSpan={Number(cell.data?.rowSpan ?? 1)} colSpan={Number(cell.data?.colSpan ?? 1)}>
+                  {nodes(cell.children, depth)}
+                </Cell>;
+              })}</tr>)}</Group>;
+          })}
+        </table></div>;
+      }
       case 'definitionList': case 'fieldList': return <dl>{children()}</dl>;
       case 'fieldName': case 'term': case 'classifier': return <dt>{children()}</dt>;
       case 'fieldBody': case 'definition': return <dd>{children()}</dd>;

@@ -56,11 +56,13 @@
 .rst-page dt { font-weight: 650; }
 .rst-page dd { margin-inline-start: 1.3em; }
 .rst-page hr { border: 0; border-top: 1px solid var(--border); }
-.rst-table { overflow: auto; }
+.rst-table { max-width: 100%; margin-block: 1.25rem; overflow-x: auto; overflow-wrap: normal; }
+.rst-table caption { text-align: start; padding-block-end: .4rem; color: var(--rst-ink); font-weight: 650; }
 .rst-table table { border-collapse: collapse; width: 100%; }
-.rst-table :is(td, th) { padding: .45rem .65rem; border: 1px solid var(--border); text-align: start; }
+.rst-table :is(td, th) { padding: .45rem .65rem; border: 1px solid var(--border); text-align: start; vertical-align: top; min-width: 4ch; }
 .rst-table thead { background: var(--surface-muted); font-weight: 650; }
-.rst-table p { margin: 0; }
+.rst-table :is(td, th) > :first-child { margin-top: 0; }
+.rst-table :is(td, th) > :last-child { margin-bottom: 0; }
 .rst-page figure { margin-inline: 0; }
 .rst-image, .rst-page figcaption, .rst-footnote { font-size: .9em; color: var(--text-muted); }
 .rst-footnote { margin-block: 1rem; }

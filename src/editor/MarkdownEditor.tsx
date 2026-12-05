@@ -154,7 +154,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         bracketMatching(),
         formatCompartment.of([]),
         syntaxHighlighting(markdownHighlightStyle),
-        EditorView.lineWrapping,
         keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -226,7 +225,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     useLayoutEffect(() => {
       const format = isRst ? 'reStructuredText' : 'Markdown';
       viewRef.current?.dispatch({ effects: formatCompartment.reconfigure([
-        isRst ? [] : markdown(),
+        isRst ? EditorState.tabSize.of(8) : [markdown(), EditorView.lineWrapping],
         placeholder(`Start writing in ${format}…`),
         EditorView.contentAttributes.of({ 'aria-label': `${format} source`, spellcheck: 'false' }),
       ]) });
